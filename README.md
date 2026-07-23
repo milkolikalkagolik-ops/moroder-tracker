@@ -14,6 +14,7 @@ cd /tmp && \
 wget -q https://raw.githubusercontent.com/milkolikalkagolik-ops/moroder-tracker/main/install.sh -O install.sh && \
 sed -i 's/ТВОЙ_ЛОГИН/milkolikalkagolik-ops/g' install.sh && \
 bash install.sh
+
 Жди 5 минут. сначало не будет нечего происходить В конце увидишь сообщение «Мародёр Трекер успешно установлен!».
 Трекер уже запущен и доступен по адресу http://твой-ip-сервера:5000.
 Логин: admin, пароль: admin.
@@ -23,6 +24,7 @@ bash install.sh
 Важно: везде замени ТВОЙДОМЕН.ЗОНА на свой реальный домен, а ТВОЯ@ПОЧТА.ЗОНА на свою почту.
 
 2.1. Создай временный конфиг nginx
+
 bash
 cat << 'EOF' > /etc/nginx/sites-available/tracker
 server {
@@ -38,14 +40,18 @@ EOF
 ln -sf /etc/nginx/sites-available/tracker /etc/nginx/sites-enabled/tracker
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl restart nginx
+
 2.2. Выпусти SSL-сертификат
+
 bash
 wget -O - https://get.acme.sh | sh -s email=ТВОЯ@ПОЧТА.ЗОНА
 source ~/.bashrc
 acme.sh --issue -d ТВОЙДОМЕН.ЗОНА --nginx
+
 Дождись надписи «Cert success».
 
 2.3. Установи сертификат и переведи сайт на HTTPS
+
 bash
 mkdir -p /etc/nginx/ssl
 acme.sh --install-cert -d ТВОЙДОМЕН.ЗОНА \
@@ -72,6 +78,7 @@ server {
 }
 EOF
 nginx -t && systemctl restart nginx
+
 Проверка: открой в браузере https://ТВОЙДОМЕН.ЗОНА – должен появиться замочек и страница входа в трекер.
 
 Шаг 3. Последний штрих
