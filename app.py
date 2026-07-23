@@ -414,9 +414,9 @@ def campaign_links(id):
     if not camp: return "Кампания не найдена", 404
     name, tmpl, ptmpl = camp
     # формируем ссылки с доменом
-    if not tmpl: tmpl = f"http://{DOMAIN}/click?camp={{camp}}&click_id={{click_id}}"
+    if not tmpl: tmpl = f"{DOMAIN}/click?camp={{camp}}&click_id={{click_id}}"
     else: tmpl = tmpl.replace('{host}', DOMAIN)
-    if not ptmpl: ptmpl = f"http://{DOMAIN}/postback?click_id={{click_id}}&payout={{payout}}"
+    if not ptmpl: ptmpl = f"{DOMAIN}/postback?click_id={{click_id}}&payout={{payout}}"
     else: ptmpl = ptmpl.replace('{host}', DOMAIN)
     click_link = tmpl.replace('{camp}', name).replace('{click_id}', '{click_id}')
     postback_link = ptmpl
@@ -583,7 +583,7 @@ def click():
         if lander:
             if lander[0] == 'file' and lander[2]:
                 index_file = lander[3] if lander[3] else 'index.html'
-                lander_url = f"http://{DOMAIN}/lander/{final_lander}/{index_file}"
+                lander_url = f"{DOMAIN}/lander/{final_lander}/{index_file}"
             else:
                 lander_url = lander[1]
     conn.close()
@@ -1018,7 +1018,7 @@ HEADER = '''
 {% if session.role == 'admin' %}<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'settings' }}" href="/settings">Настройки</a></li>{% endif %}
 {% if session.role == 'admin' %}<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'admin' }}" href="/admin/users">Пользователи</a></li>{% endif %}
 </ul><span class="navbar-text me-3">{{ session.username }} ({{ session.role }})</span><a class="btn btn-outline-light btn-sm" href="/login">Выход</a></div></div></nav><div class="container-fluid">'''
-FOOTER = '''</div><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script></body></html>'''
+FOOTER = '''</div><hr><div id="tg-banner" class="text-center mb-3"><small>🔥 Подпишись на Telegram-канал разработчика: <a href="https://t.me/moraderweb" target="_blank" style="color: #ff4444; font-weight: bold;">@moraderweb</a> — там анонсы, обновления и полезные плюшки для арбитража. <button onclick="document.getElementById('tg-banner').style.display='none'" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:1.2em;">&times;</button></small></div><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script></body></html>'''
 
 SETTINGS_HTML = HEADER + '''
 <h4>Настройки</h4>
@@ -1026,7 +1026,7 @@ SETTINGS_HTML = HEADER + '''
   <div class="col-md-6">
     <label>Домен трекера</label>
     <input class="form-control" name="domain" value="{{ domain }}" placeholder="example.com">
-    <small class="text-muted">Без http://, только домен. После сохранения все ссылки будут использовать этот домен.</small>
+    <small class="text-muted">с https:// После сохранения все ссылки будут использовать этот домен.</small>
   </div>
   <div class="col-12">
     <button class="btn btn-primary">Сохранить</button>
