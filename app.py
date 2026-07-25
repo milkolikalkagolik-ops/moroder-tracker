@@ -4,6 +4,20 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import psutil
 
 app = Flask(__name__)
+import base64
+
+LOGO_PATH = '/opt/moroder-tracker/jack.png'
+try:
+    with open(LOGO_PATH, 'rb') as f:
+        LOGO_BASE64 = base64.b64encode(f.read()).decode('utf-8')
+except:
+    LOGO_BASE64 = ''  # если файла нет, будет пусто
+    FAVICON_PATH = '/opt/moroder-tracker/favicon.png'
+try:
+    with open(FAVICON_PATH, 'rb') as f:
+        FAVICON_BASE64 = base64.b64encode(f.read()).decode('utf-8')
+except:
+    FAVICON_BASE64 = ''
 app.secret_key = 'morader_secret_key_change_me'
 DB = 'tracker.db'
 PER_PAGE = 15
@@ -569,33 +583,35 @@ def click():
         final_lander = def_lander_id
         final_offer = def_offer_id
         need_js = js_enabled
+
+    # Записываем клик
     c.execute('''INSERT INTO clicks (campaign_id, lander_id, offer_id, click_id, ip, user_agent, country, city)
                  VALUES (?, ?, ?, ?, ?, ?, '', '')''',
               (campaign_id, final_lander, final_offer, click_id, ip, ua))
-    c.execute('''INSERT INTO leads (campaign_id, offer_id, lander_id, click_id, status, payout)
-                 VALUES (?, ?, ?, ?, 'pending', 0)''',
-              (campaign_id, final_offer, final_lander, click_id))
     conn.commit()
+
     lander_url = ''
     if final_lander:
-        c.execute("SELECT type, url, file_path, index_file FROM landers WHERE id=?", (final_lander,))
+        c.execute("SELECT type, url, file_path FROM landers WHERE id=?", (final_lander,))
         lander = c.fetchone()
         if lander:
             if lander[0] == 'file' and lander[2]:
-                index_file = lander[3] if lander[3] else 'index.html'
-                lander_url = f"{DOMAIN}/lander/{final_lander}/{index_file}"
+                lander_url = f"http://{request.host}/lander/{final_lander}/index.html"
             else:
                 lander_url = lander[1]
     conn.close()
+
     if not lander_url:
         lander_url = "https://example.com"
+
     if need_js:
         complexity = {'super_easy': 10000, 'easy': 50000, 'medium': 200000}.get(js_level, 50000)
         a = secrets.randbelow(complexity)
         b = secrets.randbelow(complexity)
         challenge = f"{a}+{b}"
-        expected = str(a+b)
-        return render_template_string(CHALLENGE_HTML, click_id=click_id, lander_url=lander_url, challenge=challenge, expected=expected)
+        expected = str(a + b)
+        return render_template_string(CHALLENGE_HTML, click_id=click_id, lander_url=lander_url,
+                                      challenge=challenge, expected=expected)
     else:
         return redirect(f"{lander_url}?click_id={click_id}", 302)
 
@@ -1001,24 +1017,160 @@ def delete_group(id):
     return redirect('/groups')
 
 # ------------------------------------------------------------
-# HTML-шаблоны (все)
 HEADER = '''
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Мародёр Трекер</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="icon" type="image/png" href="/favicon.png"><style>.nav-link.active { color: #ff4444 !important; font-weight: bold; }</style></head><body>
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4"><div class="container-fluid"><a class="navbar-brand" href="/campaigns">Мародёр Трекер</a><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button><div class="collapse navbar-collapse" id="navbarNav"><ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'campaigns' }}" href="/campaigns">Кампании</a></li>
-<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'clicklog' }}" href="/clicklog">Клик-лог</a></li>
-<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'sources' }}" href="/traffic-sources">Источники</a></li>
-<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'affiliate' }}" href="/affiliate-networks">Партнёрки</a></li>
-<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'landers' }}" href="/landers">Лендинги</a></li>
-<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'offers' }}" href="/offers">Офферы</a></li>
-<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'groups' }}" href="/groups">Группы</a></li>
-<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'manual' }}" href="/manual-ops">Ручные операции</a></li>
-<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'server' }}" href="/server-status">Состояние</a></li>
-<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'rules' }}" href="/rules">Правила</a></li>
-{% if session.role == 'admin' %}<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'settings' }}" href="/settings">Настройки</a></li>{% endif %}
-{% if session.role == 'admin' %}<li class="nav-item"><a class="nav-link {{ 'active' if active_page == 'admin' }}" href="/admin/users">Пользователи</a></li>{% endif %}
-</ul><span class="navbar-text me-3">{{ session.username }} ({{ session.role }})</span><a class="btn btn-outline-light btn-sm" href="/login">Выход</a></div></div></nav><div class="container-fluid">'''
-FOOTER = '''</div><hr><div id="tg-banner" class="text-center mb-3"><small>🔥 Подпишись на Telegram-канал разработчика: <a href="https://t.me/moraderweb" target="_blank" style="color: #ff4444; font-weight: bold;">@moraderweb</a> — там анонсы, обновления и полезные плюшки для арбитража. <button onclick="document.getElementById('tg-banner').style.display='none'" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:1.2em;">&times;</button></small></div><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script></body></html>'''
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мародёр Трекер</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="icon" type="image/png" href="data:image/png;base64,''' + LOGO_BASE64 + '''">
+  <style>
+    body {
+      background-color: #1a1a2e;
+      color: #e0e0e0;
+      font-size: 0.9rem;
+    }
+    .navbar {
+      background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+      border-bottom: 2px solid #e2a03f;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+      padding: 0.2rem 1rem;
+    }
+    .navbar-brand {
+      font-family: 'Georgia', serif;
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #e2a03f !important;
+      text-shadow: 2px 2px 4px #000000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0;
+      white-space: nowrap;
+    }
+    .navbar-brand img {
+      height: 32px;
+      width: 32px;
+      border-radius: 50%;
+      border: 2px solid #e2a03f;
+      box-shadow: 0 0 6px #e2a03f;
+    }
+    /* ГЛАВНОЕ: разрешаем меню переноситься на новую строку */
+    .navbar-nav {
+      flex-wrap: wrap;
+    }
+    .navbar-nav .nav-link {
+      color: #c0c0c0 !important;
+      font-weight: 500;
+      font-size: 0.8rem;
+      padding: 4px 6px !important;
+      margin: 2px;
+      border-radius: 4px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .navbar-nav .nav-link:hover {
+      color: #fff !important;
+      background-color: rgba(226, 160, 63, 0.2);
+    }
+    .navbar-text {
+      font-size: 0.8rem;
+      margin-right: 0.5rem !important;
+      white-space: nowrap;
+    }
+    .btn-outline-light {
+      border-color: #e2a03f;
+      color: #e2a03f;
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      transition: 0.2s;
+      white-space: nowrap;
+    }
+    .btn-outline-light:hover {
+      background-color: #e2a03f;
+      color: #000;
+    }
+    .container-fluid {
+      padding-top: 10px;
+    }
+    /* таблицы */
+    .table {
+      background-color: #16213e;
+      color: #e0e0e0;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      font-size: 0.85rem;
+    }
+    .table thead {
+      background-color: #0f3460;
+    }
+    .table th {
+      color: #e2a03f;
+      font-weight: bold;
+      border-bottom: 1px solid #e2a03f;
+    }
+    .table td, .table th {
+      border-color: #2a2a4a;
+      padding: 0.4rem;
+    }
+    .table-hover tbody tr:hover {
+      background-color: rgba(226, 160, 63, 0.08);
+    }
+    .btn {
+      font-size: 0.8rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .btn-sm {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+    }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/campaigns">
+      <img src="data:image/png;base64,''' + LOGO_BASE64 + '''" alt="Jolly Roger">
+      Мародёр
+    </a>
+    <!-- кнопка бургера появляется на мобильных, но на десктопе меню всегда видно -->
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="/campaigns">Кампании</a></li>
+        <li class="nav-item"><a class="nav-link" href="/clicklog">Клик-лог</a></li>
+        <li class="nav-item"><a class="nav-link" href="/traffic-sources">Источники</a></li>
+        <li class="nav-item"><a class="nav-link" href="/affiliate-networks">Партнёрки</a></li>
+        <li class="nav-item"><a class="nav-link" href="/landers">Лендинги</a></li>
+        <li class="nav-item"><a class="nav-link" href="/offers">Офферы</a></li>
+        <li class="nav-item"><a class="nav-link" href="/groups">Группы</a></li>
+        <li class="nav-item"><a class="nav-link" href="/manual-ops">Ручные</a></li>
+        <li class="nav-item"><a class="nav-link" href="/server-status">Сервер</a></li>
+        <li class="nav-item"><a class="nav-link" href="/rules">Правила</a></li>
+        {% if session.role == 'admin' %}
+        <li class="nav-item"><a class="nav-link" href="/admin/users">Пользователи</a></li>
+        {% endif %}
+      </ul>
+      <span class="navbar-text me-3">
+        {{ session.username }} ({{ session.role }})
+      </span>
+      <a class="btn btn-outline-light btn-sm" href="/login">Выход</a>
+    </div>
+  </div>
+</nav>
+<div class="container-fluid">
+'''
+FOOTER = '''</div><hr><div id="tg-banner" class="text-center mb-3"><small>
+  <img src="data:image/png;base64,''' + FAVICON_BASE64 + '''" style="height:16px; vertical-align:middle; margin-right:4px;">
+  🔥 Подпишись на Telegram-канал разработчика: <a href="https://t.me/moraderweb" target="_blank" style="color: #ff4444; font-weight: bold;">@moraderweb</a> — там анонсы, обновления и полезные плюшки для арбитража.
+  <button onclick="document.getElementById('tg-banner').style.display='none'" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:1.2em;">&times;</button>
+</small></div><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script></body></html>'''
 
 SETTINGS_HTML = HEADER + '''
 <h4>Настройки</h4>
